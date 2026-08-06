@@ -1,0 +1,11 @@
+# Ignore raw GeoJSON files in the root folder
+*.geojson
+
+# Keep our processed data files, but ignore the unoptimized one
+!data/
+data/flood_polygons_4_townships.geojson
+
+# Ignore scripts
+gee_javascript.txt
+process_data.py
+__pycache__/

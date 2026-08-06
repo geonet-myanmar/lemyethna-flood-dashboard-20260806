@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ayeyarwady Region Flood Assessment Dashboard | Sentinel-1 SAR</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Top Navbar Header -->
+    <header class="navbar">
+        <div class="brand-container">
+            <div class="brand-icon">
+                <i class="fa-solid fa-water"></i>
+            </div>
+            <div class="brand-text">
+                <h1>Ayeyarwady Flood Assessment Dashboard</h1>
+                <p>Sentinel-1 SAR Inundation Mapping (Lemyethna, Hinthada, Kyonpyaw, Yekyi)</p>
+            </div>
+        </div>
+
+        <div class="header-badges">
+            <div class="badge-pill">
+                <i class="fa-regular fa-calendar-check"></i>
+                <span>Pre: 24 Jul 2026 → Post: 05 Aug 2026</span>
+            </div>
+            <div class="badge-pill status-live">
+                <i class="fa-solid fa-satellite-dish"></i>
+                <span>Sentinel-1 IW SAR</span>
+            </div>
+            <button class="btn-action" id="btn-gee-info">
+                <i class="fa-solid fa-code"></i> GEE Parameters
+            </button>
+            <button class="btn-action" id="btn-export-csv">
+                <i class="fa-solid fa-download"></i> Export Data
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Dashboard Body -->
+    <main class="dashboard-container">
+        <!-- Left Section: Interactive GIS Map -->
+        <section class="map-section">
+            <div id="map"></div>
+
+            <!-- Floating Top Control Bar -->
+            <div class="map-floating-controls">
+                <div class="glass-panel township-select-box">
+                    <label for="townshipSelect"><i class="fa-solid fa-map-location-dot"></i> Township:</label>
+                    <select id="townshipSelect" class="custom-select">
+                        <option value="ALL">All 4 Townships</option>
+                        <option value="MMR017006">Yekyi (Yegyi)</option>
+                        <option value="MMR017008">Hinthada</option>
+                        <option value="MMR017005">Kyonpyaw</option>
+                        <option value="MMR017010">Lemyethna</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Floating Map Legend -->
+            <div class="glass-panel map-legend">
+                <div class="legend-title">
+                    <span><i class="fa-solid fa-layer-group"></i> Layer Legend</span>
+                    <span id="legend-count-badge" style="font-size: 0.7rem; color: var(--cyan-accent);">15,624 Patches</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: rgba(0, 242, 254, 0.7); border: 1px solid #00f2fe;"></div>
+                    <span>Sentinel-1 Flood Polygons</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: transparent; border: 2px dashed #4facfe;"></div>
+                    <span>Township Boundaries</span>
+                </div>
+                <div class="legend-item" style="margin-top: 6px; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.08);">
+                    <span style="font-size: 0.7rem; color: var(--text-dim);">Choropleth Flood Inundation Rate:</span>
+                </div>
+                <div style="display: flex; gap: 4px; margin-top: 4px; font-size: 0.68rem; color: var(--text-muted); align-items: center;">
+                    <span style="width: 12px; height: 12px; background: rgba(56,239,125,0.4); border-radius: 2px;"></span> &lt;2%
+                    <span style="width: 12px; height: 12px; background: rgba(241,196,15,0.4); border-radius: 2px;"></span> 2-5%
+                    <span style="width: 12px; height: 12px; background: rgba(255,75,43,0.5); border-radius: 2px;"></span> &gt;5%
+                </div>
+            </div>
+
+            <!-- Map Loader Spinner -->
+            <div class="map-loader" id="mapLoader">
+                <div class="spinner"></div>
+                <p style="font-size: 0.85rem; color: var(--text-muted);">Rendering GeoJSON Spatial Layers...</p>
+            </div>
+        </section>
+
+        <!-- Right Section: Analytics & Stats -->
+        <section class="analytics-section">
+            <!-- 4 Top KPI Cards -->
+            <div class="metrics-grid">
+                <div class="metric-card alert">
+                    <div class="metric-header">
+                        <span class="metric-title">Total Inundated Area</span>
+                        <div class="metric-icon" style="background: rgba(255,75,43,0.15); color: #ff6b6b;">
+                            <i class="fa-solid fa-house-flood-water"></i>
+                        </div>
+                    </div>
+                    <div class="metric-value" id="val-flooded-sqkm">155.86 km²</div>
+                    <div class="metric-subtitle"><span id="val-flooded-ha">15,586</span> Hectares</div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">Inundation Rate</span>
+                        <div class="metric-icon">
+                            <i class="fa-solid fa-percent"></i>
+                        </div>
+                    </div>
+                    <div class="metric-value" id="val-inundation-rate">3.76%</div>
+                    <div class="metric-subtitle">of 4,141 km² Total Land Area</div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">Highest Impact Township</span>
+                        <div class="metric-icon" style="background: rgba(241,196,15,0.15); color: #f1c40f;">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                    </div>
+                    <div class="metric-value" id="val-worst-ts">Yekyi</div>
+                    <div class="metric-subtitle">108.14 km² Flooded (8.32%)</div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <span class="metric-title">Flood Patches</span>
+                        <div class="metric-icon">
+                            <i class="fa-solid fa-vector-square"></i>
+                        </div>
+                    </div>
+                    <div class="metric-value" id="val-patch-count">15,624</div>
+                    <div class="metric-subtitle">Max Patch: <span id="val-max-patch">292.19</span> ha</div>
+                </div>
+            </div>
+
+            <!-- Township Cards Section -->
+            <div>
+                <div class="section-title" style="margin-bottom: 0.75rem;">
+                    <span><i class="fa-solid fa-city"></i> Townships Breakdown</span>
+                    <span style="font-size: 0.72rem; color: var(--text-dim);">Click card to focus map</span>
+                </div>
+                <div class="township-cards-container" id="townshipCardsContainer">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="chart-box">
+                <div class="chart-header">
+                    <div class="section-title">
+                        <i class="fa-chart-column"></i> Inundated vs Total Area (km²)
+                    </div>
+                </div>
+                <div class="chart-container-inner">
+                    <canvas id="chartInundationBar"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-box">
+                <div class="chart-header">
+                    <div class="section-title">
+                        <i class="fa-chart-pie"></i> Flood Patch Size Distribution
+                    </div>
+                </div>
+                <div class="chart-container-inner">
+                    <canvas id="chartPatchDistribution"></canvas>
+                </div>
+            </div>
+
+            <!-- Data Table Card -->
+            <div class="table-box">
+                <div class="section-title" style="margin-bottom: 0.75rem;">
+                    <span><i class="fa-table"></i> Township Statistical Summary</span>
+                </div>
+                <table class="custom-table">
+                    <thead>
+                        <tr>
+                            <th>Township</th>
+                            <th>Total Area</th>
+                            <th>Flooded Area</th>
+                            <th>Inundated %</th>
+                            <th>Patches</th>
+                            <th>Max Patch</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableStatsBody">
+                        <!-- Populated dynamically via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal for GEE Parameters -->
+    <div class="modal-overlay" id="geeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 style="font-family: var(--font-heading); font-size: 1.1rem;">
+                    <i class="fa-solid fa-microchip" style="color: var(--cyan-accent);"></i> GEE Sentinel-1 Processing Parameters
+                </h3>
+                <button class="modal-close" id="btnCloseModal">&times;</button>
+            </div>
+            <p style="font-size: 0.82rem; color: var(--text-muted); line-height: 1.5;">
+                Parameters extracted from <code>gee_javascript.txt</code> used to compute flood polygons between July 24 and August 05, 2026.
+            </p>
+            <div class="param-grid">
+                <div class="param-item">
+                    <label>Pre-Flood Date</label>
+                    <span>2026-07-24</span>
+                </div>
+                <div class="param-item">
+                    <label>Post-Flood Date</label>
+                    <span>2026-08-05</span>
+                </div>
+                <div class="param-item">
+                    <label>Polarization Mode</label>
+                    <span>VH (Vertical-Horizontal)</span>
+                </div>
+                <div class="param-item">
+                    <label>Flood Ratio Threshold</label>
+                    <span>1.25</span>
+                </div>
+                <div class="param-item">
+                    <label>Post-Flood dB Limit</label>
+                    <span>-20 dB</span>
+                </div>
+                <div class="param-item">
+                    <label>Speckle Filter Radius</label>
+                    <span>30 meters</span>
+                </div>
+                <div class="param-item">
+                    <label>Max Terrain Slope</label>
+                    <span>5 degrees</span>
+                </div>
+                <div class="param-item">
+                    <label>Min Connected Pixels</label>
+                    <span>8 pixels (~0.08 ha)</span>
+                </div>
+                <div class="param-item">
+                    <label>Permanent Water Mask</label>
+                    <span>10 months frequency</span>
+                </div>
+                <div class="param-item">
+                    <label>SAR Instrument Mode</label>
+                    <span>IW (Interferometric Wide)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom JS -->
+    <script src="app.js"></script>
+</body>
+</html>
